@@ -30,7 +30,7 @@ object KoinDI {
         single { SampleApiService(get()) }
         
         // Repositories
-        single<SampleRepository> { SampleRepositoryImpl() }
+        single<SampleRepository> { SampleRepositoryImpl(get()) }
         
         // Use Cases
         factory { GetSamplesUseCase(get()) }

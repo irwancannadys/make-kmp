@@ -171,19 +171,20 @@ copy_and_process_templates() {
         cp -r "$TEMPLATES_DIR/root/"* "$OUTPUT_PATH/"
         log "Copied root templates" "info"
 
-        # Check if GitHub Actions workflows exist and copy them
-        if [ -d "$TEMPLATES_DIR/root/.github/workflows" ]; then
-            mkdir -p "$OUTPUT_PATH/.github/workflows"
-            cp -r "$TEMPLATES_DIR/root/.github/workflows/"* "$OUTPUT_PATH/.github/workflows/"
-            log "Copied GitHub Actions workflows" "info"
-        fi
-
-        # Check if other GitHub configs exist and copy them
-        if [ -f "$TEMPLATES_DIR/root/.github/CODEOWNERS" ]; then
-            mkdir -p "$OUTPUT_PATH/.github"
-            cp "$TEMPLATES_DIR/root/.github/CODEOWNERS" "$OUTPUT_PATH/.github/"
-            log "Copied GitHub CODEOWNERS file" "info"
-        fi
+        # Copy hidden dotfiles (.gitignore, .editorconfig, .gitattributes)
+        for dotfile in "$TEMPLATES_DIR/root"/.[!.]*; do
+            if [ -e "$dotfile" ]; then
+                local basename=$(basename "$dotfile")
+                if [ -d "$dotfile" ]; then
+                    # Handle hidden directories like .github
+                    cp -r "$dotfile" "$OUTPUT_PATH/"
+                else
+                    cp "$dotfile" "$OUTPUT_PATH/"
+                fi
+                log "Copied $basename" "info"
+            fi
+        done
+        log "Copied root templates and dotfiles" "info"
     fi
 
     # Copy shared module template files
@@ -204,6 +205,12 @@ copy_and_process_templates() {
         log "Copied iosApp module templates" "info"
     fi
 
+    # Ensure gradlew is executable
+    if [ -f "$OUTPUT_PATH/gradlew" ]; then
+        chmod +x "$OUTPUT_PATH/gradlew"
+        log "Made gradlew executable" "info"
+    fi
+
     # Process template placeholders
     log "Processing template placeholders" "info"
 
@@ -211,9 +218,9 @@ copy_and_process_templates() {
     find "$OUTPUT_PATH" -type f -not -path "*/\.*" | while read file; do
         # Skip binary files
         if file "$file" | grep -q "text"; then
-            sed -i.bak "s/{{APP_NAME}}/$APP_NAME/g" "$file"
-            sed -i.bak "s/{{PACKAGE_NAME}}/$PACKAGE_NAME/g" "$file"
-            sed -i.bak "s/{{PACKAGE_PATH}}/$PACKAGE_PATH/g" "$file"
+            sed -i.bak "s|{{APP_NAME}}|$APP_NAME|g" "$file"
+            sed -i.bak "s|{{PACKAGE_NAME}}|$PACKAGE_NAME|g" "$file"
+            sed -i.bak "s|{{PACKAGE_PATH}}|$PACKAGE_PATH|g" "$file"
             rm -f "${file}.bak"
         fi
     done
@@ -222,9 +229,9 @@ copy_and_process_templates() {
     if [ -d "$OUTPUT_PATH/.github/workflows" ]; then
         find "$OUTPUT_PATH/.github" -type f | while read file; do
             if file "$file" | grep -q "text"; then
-                sed -i.bak "s/{{APP_NAME}}/$APP_NAME/g" "$file"
-                sed -i.bak "s/{{PACKAGE_NAME}}/$PACKAGE_NAME/g" "$file"
-                sed -i.bak "s/{{PACKAGE_PATH}}/$PACKAGE_PATH/g" "$file"
+                sed -i.bak "s|{{APP_NAME}}|$APP_NAME|g" "$file"
+                sed -i.bak "s|{{PACKAGE_NAME}}|$PACKAGE_NAME|g" "$file"
+                sed -i.bak "s|{{PACKAGE_PATH}}|$PACKAGE_PATH|g" "$file"
                 # Optional: Replace GitHub username placeholder if needed
                 # sed -i.bak "s/{{GITHUB_USERNAME}}/yourusername/g" "$file"
                 rm -f "${file}.bak"
@@ -235,8 +242,8 @@ copy_and_process_templates() {
 
     # Special processing for iOS project.pbxproj - it's a text file but some utilities might not detect it
     if [ -f "$OUTPUT_PATH/iosApp/iosApp.xcodeproj/project.pbxproj" ]; then
-        sed -i.bak "s/{{APP_NAME}}/$APP_NAME/g" "$OUTPUT_PATH/iosApp/iosApp.xcodeproj/project.pbxproj"
-        sed -i.bak "s/{{PACKAGE_NAME}}/$PACKAGE_NAME/g" "$OUTPUT_PATH/iosApp/iosApp.xcodeproj/project.pbxproj"
+        sed -i.bak "s|{{APP_NAME}}|$APP_NAME|g" "$OUTPUT_PATH/iosApp/iosApp.xcodeproj/project.pbxproj"
+        sed -i.bak "s|{{PACKAGE_NAME}}|$PACKAGE_NAME|g" "$OUTPUT_PATH/iosApp/iosApp.xcodeproj/project.pbxproj"
         rm -f "$OUTPUT_PATH/iosApp/iosApp.xcodeproj/project.pbxproj.bak"
         log "Processed iOS project.pbxproj" "info"
     fi
@@ -298,6 +305,17 @@ copy_and_process_templates() {
     if [ -f "$OUTPUT_PATH/shared/src/iosMain/kotlin/di/PlatformModule.kt" ]; then
         mv "$OUTPUT_PATH/shared/src/iosMain/kotlin/di/PlatformModule.kt" "$OUTPUT_PATH/shared/src/iosMain/kotlin/$PACKAGE_PATH/di/"
         log "Moved iOS PlatformModule.kt to package directory" "info"
+    fi
+
+    # Move platform-specific files to correct package structure
+    if [ -f "$OUTPUT_PATH/shared/src/androidMain/kotlin/PlatformAndroid.kt" ]; then
+        mv "$OUTPUT_PATH/shared/src/androidMain/kotlin/PlatformAndroid.kt" "$OUTPUT_PATH/shared/src/androidMain/kotlin/$PACKAGE_PATH/"
+        log "Moved PlatformAndroid.kt to package directory" "info"
+    fi
+
+    if [ -f "$OUTPUT_PATH/shared/src/iosMain/kotlin/PlatformIOS.kt" ]; then
+        mv "$OUTPUT_PATH/shared/src/iosMain/kotlin/PlatformIOS.kt" "$OUTPUT_PATH/shared/src/iosMain/kotlin/$PACKAGE_PATH/"
+        log "Moved PlatformIOS.kt to package directory" "info"
     fi
 
     # Clean up empty directories that might be left

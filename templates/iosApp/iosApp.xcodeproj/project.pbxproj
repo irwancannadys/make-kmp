@@ -63,11 +63,32 @@
 			sourceTree = "<group>";
 		};
 		/* End PBXGroup section */
+    /* Begin PBXShellScriptBuildPhase section */
+		F58EDCC02AAEA4BA003C9C39 /* Build Shared KMP Framework */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Shared KMP Framework";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "cd \"$SRCROOT/..\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode\n";
+		};
+	/* End PBXShellScriptBuildPhase section */
     /* Begin PBXNativeTarget section */
 		F58EDCAC2AAEA4B9003C9C39 /* iosApp */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = F58EDCBB2AAEA4BA003C9C39 /* Build configuration list for PBXNativeTarget "iosApp" */;
 			buildPhases = (
+				F58EDCC02AAEA4BA003C9C39 /* Build Shared KMP Framework */,
 				F58EDCA92AAEA4B9003C9C39 /* Sources */,
 				F58EDCAA2AAEA4B9003C9C39 /* Frameworks */,
 				F58EDCAB2AAEA4B9003C9C39 /* Resources */,
