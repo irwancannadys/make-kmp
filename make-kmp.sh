@@ -70,6 +70,23 @@ log() {
     fi
 }
 
+# Validate inputs
+validate_inputs() {
+    # APP_NAME: only allow alphanumeric, hyphens, underscores, spaces
+    if [[ "$APP_NAME" =~ [^a-zA-Z0-9\ _-] ]]; then
+        log "APP_NAME contains invalid characters: $APP_NAME" "error"
+        log "Only letters, numbers, spaces, hyphens, and underscores are allowed" "error"
+        exit 1
+    fi
+
+    # PACKAGE_NAME: must be valid Java/Kotlin package (lowercase, dots, no leading/trailing dots)
+    if ! [[ "$PACKAGE_NAME" =~ ^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$ ]]; then
+        log "PACKAGE_NAME is not a valid package name: $PACKAGE_NAME" "error"
+        log "Must be like 'com.example.myapp' (lowercase, at least two segments)" "error"
+        exit 1
+    fi
+}
+
 # Validate Android project
 validate_project() {
     if [ "$SIMULATION_MODE" = true ]; then
@@ -138,6 +155,8 @@ create_project_structure() {
     mkdir -p "$OUTPUT_PATH/shared/src/commonMain/kotlin/$PACKAGE_PATH/repository"
     mkdir -p "$OUTPUT_PATH/shared/src/commonMain/kotlin/$PACKAGE_PATH/di"
     mkdir -p "$OUTPUT_PATH/shared/src/commonMain/kotlin/$PACKAGE_PATH/network"
+    mkdir -p "$OUTPUT_PATH/shared/src/commonMain/kotlin/$PACKAGE_PATH/presentation"
+    mkdir -p "$OUTPUT_PATH/shared/src/commonMain/kotlin/$PACKAGE_PATH/navigation"
     mkdir -p "$OUTPUT_PATH/shared/src/androidMain/kotlin/$PACKAGE_PATH"
     mkdir -p "$OUTPUT_PATH/shared/src/androidMain/kotlin/$PACKAGE_PATH/di"
     mkdir -p "$OUTPUT_PATH/shared/src/iosMain/kotlin/$PACKAGE_PATH"
@@ -286,6 +305,11 @@ copy_and_process_templates() {
         log "Moved Greeting.kt to package directory" "info"
     fi
 
+    if [ -f "$OUTPUT_PATH/shared/src/commonMain/kotlin/App.kt" ]; then
+        mv "$OUTPUT_PATH/shared/src/commonMain/kotlin/App.kt" "$OUTPUT_PATH/shared/src/commonMain/kotlin/$PACKAGE_PATH/"
+        log "Moved App.kt to package directory" "info"
+    fi
+
     if [ -f "$OUTPUT_PATH/shared/src/commonMain/kotlin/Platform.kt" ]; then
         mv "$OUTPUT_PATH/shared/src/commonMain/kotlin/Platform.kt" "$OUTPUT_PATH/shared/src/commonMain/kotlin/$PACKAGE_PATH/"
         log "Moved Platform.kt to package directory" "info"
@@ -305,6 +329,34 @@ copy_and_process_templates() {
     if [ -f "$OUTPUT_PATH/shared/src/iosMain/kotlin/di/PlatformModule.kt" ]; then
         mv "$OUTPUT_PATH/shared/src/iosMain/kotlin/di/PlatformModule.kt" "$OUTPUT_PATH/shared/src/iosMain/kotlin/$PACKAGE_PATH/di/"
         log "Moved iOS PlatformModule.kt to package directory" "info"
+    fi
+
+    # Move presentation files to correct package structure
+    if [ -f "$OUTPUT_PATH/shared/src/commonMain/kotlin/presentation/SampleViewModel.kt" ]; then
+        mv "$OUTPUT_PATH/shared/src/commonMain/kotlin/presentation/SampleViewModel.kt" "$OUTPUT_PATH/shared/src/commonMain/kotlin/$PACKAGE_PATH/presentation/"
+        log "Moved SampleViewModel.kt to package directory" "info"
+    fi
+
+    if [ -f "$OUTPUT_PATH/shared/src/commonMain/kotlin/presentation/SampleScreen.kt" ]; then
+        mv "$OUTPUT_PATH/shared/src/commonMain/kotlin/presentation/SampleScreen.kt" "$OUTPUT_PATH/shared/src/commonMain/kotlin/$PACKAGE_PATH/presentation/"
+        log "Moved SampleScreen.kt to package directory" "info"
+    fi
+
+    if [ -f "$OUTPUT_PATH/shared/src/commonMain/kotlin/presentation/SampleDetailScreen.kt" ]; then
+        mv "$OUTPUT_PATH/shared/src/commonMain/kotlin/presentation/SampleDetailScreen.kt" "$OUTPUT_PATH/shared/src/commonMain/kotlin/$PACKAGE_PATH/presentation/"
+        log "Moved SampleDetailScreen.kt to package directory" "info"
+    fi
+
+    # Move navigation files to correct package structure
+    if [ -f "$OUTPUT_PATH/shared/src/commonMain/kotlin/navigation/Screen.kt" ]; then
+        mv "$OUTPUT_PATH/shared/src/commonMain/kotlin/navigation/Screen.kt" "$OUTPUT_PATH/shared/src/commonMain/kotlin/$PACKAGE_PATH/navigation/"
+        log "Moved Screen.kt to package directory" "info"
+    fi
+
+    # Move iOS MainViewController to correct package structure
+    if [ -f "$OUTPUT_PATH/shared/src/iosMain/kotlin/MainViewController.kt" ]; then
+        mv "$OUTPUT_PATH/shared/src/iosMain/kotlin/MainViewController.kt" "$OUTPUT_PATH/shared/src/iosMain/kotlin/$PACKAGE_PATH/"
+        log "Moved MainViewController.kt to package directory" "info"
     fi
 
     # Move platform-specific files to correct package structure
@@ -339,6 +391,16 @@ copy_and_process_templates() {
         log "Removed empty network directory" "info"
     fi
 
+    if [ -d "$OUTPUT_PATH/shared/src/commonMain/kotlin/presentation" ] && [ -z "$(ls -A "$OUTPUT_PATH/shared/src/commonMain/kotlin/presentation")" ]; then
+        rmdir "$OUTPUT_PATH/shared/src/commonMain/kotlin/presentation"
+        log "Removed empty presentation directory" "info"
+    fi
+
+    if [ -d "$OUTPUT_PATH/shared/src/commonMain/kotlin/navigation" ] && [ -z "$(ls -A "$OUTPUT_PATH/shared/src/commonMain/kotlin/navigation")" ]; then
+        rmdir "$OUTPUT_PATH/shared/src/commonMain/kotlin/navigation"
+        log "Removed empty navigation directory" "info"
+    fi
+
     # Clean up empty di directories
     if [ -d "$OUTPUT_PATH/shared/src/commonMain/kotlin/di" ] && [ -z "$(ls -A "$OUTPUT_PATH/shared/src/commonMain/kotlin/di")" ]; then
         rmdir "$OUTPUT_PATH/shared/src/commonMain/kotlin/di"
@@ -370,6 +432,7 @@ main() {
     log "Package name: $PACKAGE_NAME" "info"
     log "App name: $APP_NAME" "info"
 
+    validate_inputs
     validate_project
     create_output_dir
     create_templates_dir
